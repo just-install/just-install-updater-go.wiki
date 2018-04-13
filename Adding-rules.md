@@ -1,0 +1,165 @@
+The rules are stored in [jiup/rules/rules.go](https://github.com/just-install/just-install-updater-go/blob/master/jiup/rules/rules.go).
+
+The general format of a rule is:
+````go
+AddRule(
+    pkgName string,
+    v VersionExtractorFunc,
+    d DownloadExtractorFunc,
+)
+````
+
+To test your rule, run the following command: `go run jiup/rules/reachability-test/main.go -l the-name-of-the-package`. Make sure the download link and version shown are correct. **Do not submit your rule until you have tested it, as the updater will automatically run.**
+
+## Version Extractors
+### GitHub Release
+GitHubReleaseVersionExtractor returns a VersionExtractorFunc for a GitHub release. It takes 3 arguments. The first and second are the username and repo. The third is the regexp to use on the git tag to get the version. It must contain 1 capture group for the version.
+
+Example (hugo):
+````go
+GitHubReleaseVersionExtractor(
+	"gohugoio",
+	"hugo",
+	Re("v(.+)"),
+),
+````
+
+
+### Regexp
+RegexpVersionExtractor returns a VersionExtractorFunc for a regular expression on a URL's contents. It takes 2 arguments. The first is the url, and the second is the regexp. The regexp must contain 1 capture group matching the version.
+
+Example (7-Zip):
+````go
+RegexpVersionExtractor(
+	"https://7-zip.org/download.html",
+	Re("Download 7-Zip ([0-9][0-9].[0-9][0-9])"),
+),
+````
+
+### HTML
+Docs will come soon. Usually the regexp extractor is more useful and resilient to changes.
+
+### Custom
+The function needs to have the following signature: `func() (version string, err error)`. The x86_64DownloadLink can be nil is the app does not support 64-bit. Err should be returned if it is not possible to get a download link.
+
+## Download Extractors
+### GitHub Release
+GitHubReleaseDownloadExtractor returns a DownloadExtractorFunc for a GitHub release. It takes 4 arguments. The first and second are the username and repo. The third is the regexp to match the filename for x86 (be specific enough to only match 1 file). The fourth can be nil (if no x86_64 version), or another regexp similar to the third argument.
+
+Example (hugo):
+````go
+GitHubReleaseDownloadExtractor(
+	"gohugoio",
+	"hugo",
+	Re("hugo_.+_Windows-32bit.zip"),
+	Re("hugo_.+_Windows-64bit.zip"),
+),
+````
+
+### Regexp
+RegexpDownloadExtractor returns a DownloadExtractorFunc for a regular expression on a URL's contents. More docs will come soon.
+
+### HTML
+Docs will come soon. Usually the regexp extractor is more useful and resilient to changes.
+
+### Custom
+The function needs to have the following signature: `func(version string) (x86DownloadLink string, x86_64DownloadLink *string, err error)`. The x86_64DownloadLink can be nil is the app does not support 64-bit. Err should be returned if it is not possible to get a download link.
+
+Example (7-Zip):
+````go
+func(version string) (string, *string, error) {
+	x86dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + ".msi"
+	x64dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + "-x64.msi"
+	return x86dl, &x64dl, nil
+},
+````
+
+## Helper Functions
+Helper functions can be used with custom extractors.
+
+### Re
+Re creates a regular expression. See https://golang.org/pkg/regexp/syntax/ for more details.
+
+Usage: `Re("the_regexp")`
+
+### GetDoc
+GetDoc gets the HTML document from a URL. See https://godoc.org/github.com/just-install/just-install-updater-go/jiup/rules/helpers#GetDoc for usage details, and https://godoc.org/github.com/PuerkitoBio/goquery for details about the document returned.
+
+### GetURL
+GetURL gets the contents of a URL as a byte array. See https://godoc.org/github.com/just-install/just-install-updater-go/jiup/rules/helpers#GetURL for usage details.
+
+## Complete examples
+You can find more in [jiup/rules/rules.go](https://github.com/just-install/just-install-updater-go/blob/master/jiup/rules/rules.go).
+
+### 7-Zip
+````go
+AddRule(
+	"7zip",
+	RegexpVersionExtractor(
+		"https://7-zip.org/download.html",
+		Re("Download 7-Zip ([0-9][0-9].[0-9][0-9])"),
+	),
+	func(version string) (string, *string, error) {
+		x86dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + ".msi"
+		x64dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + "-x64.msi"
+		return x86dl, &x64dl, nil
+	},
+)
+````
+
+### Hugo
+````go
+AddRule(
+	"hugo",
+	GitHubReleaseVersionExtractor(
+		"gohugoio",
+		"hugo",
+		Re("v(.+)"),
+	),
+	GitHubReleaseDownloadExtractor(
+		"gohugoio",
+		"hugo",
+		Re("hugo_.+_Windows-32bit.zip"),
+		Re("hugo_.+_Windows-64bit.zip"),
+	),
+)
+````
+
+### TortoiseSVN
+````go
+AddRule(
+	"tortoisesvn",
+	RegexpVersionExtractor(
+		"https://tortoisesvn.net/downloads.html",
+		Re("The current version is ([0-9.]+)"),
+	),
+	HTMLDownloadExtractor(
+		"https://tortoisesvn.net/downloads.html",
+		true,
+		"a[href*='win32-svn']",
+		"a[href*='x64-svn']",
+		"href",
+		"href",
+		Re("(.+TortoiseSVN-[0-9.]+-win32-svn-[0-9.]+.msi)"),
+		Re("(.+TortoiseSVN-[0-9.]+-x64-svn-[0-9.]+.msi)"),
+	),
+)
+````
+
+### Npackd
+````go
+AddRule(
+	"npackd",
+	GitHubReleaseVersionExtractor(
+		"tim-lebedkov",
+		"npackd-cpp",
+		Re("version_([0-9.]+)"),
+	),
+	GitHubReleaseDownloadExtractor(
+		"tim-lebedkov",
+		"npackd-cpp",
+		Re("Npackd32-.+.msi"),
+		Re("Npackd64-.+.msi"),
+	),
+)
+````
