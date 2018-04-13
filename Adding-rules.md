@@ -74,6 +74,12 @@ func(version string) (string, *string, error) {
 },
 ````
 
+## Wrapper Functions
+Wrapper functions wrap an extractor to modify it's output.
+
+### UnderscoreToDot
+UnderscoreToDot wraps a VersionExtractorFunc and replaces underscores in the version with dots.
+
 ## Helper Functions
 Helper functions can be used with custom extractors.
 
