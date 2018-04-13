@@ -98,6 +98,7 @@ GetURL gets the contents of a URL as a byte array. See https://godoc.org/github.
 You can find more in [jiup/rules/rules.go](https://github.com/just-install/just-install-updater-go/blob/master/jiup/rules/rules.go).
 
 ### 7-Zip
+This rule demonstrates the regexp and custom extractors.
 ````go
 AddRule(
 	"7zip",
@@ -114,6 +115,7 @@ AddRule(
 ````
 
 ### Hugo
+This rule demonstrates the GitHub extractors.
 ````go
 AddRule(
 	"hugo",
@@ -132,6 +134,7 @@ AddRule(
 ````
 
 ### TortoiseSVN
+This rule demonstrates a common combination of the regexp and html extractors.
 ````go
 AddRule(
 	"tortoisesvn",
@@ -152,25 +155,8 @@ AddRule(
 )
 ````
 
-### Npackd
-````go
-AddRule(
-	"npackd",
-	GitHubReleaseVersionExtractor(
-		"tim-lebedkov",
-		"npackd-cpp",
-		Re("version_([0-9.]+)"),
-	),
-	GitHubReleaseDownloadExtractor(
-		"tim-lebedkov",
-		"npackd-cpp",
-		Re("Npackd32-.+.msi"),
-		Re("Npackd64-.+.msi"),
-	),
-)
-````
-
 ### Cryptomator
+This rule demonstrates the html extractors.
 ````go
 AddRule(
 	"cryptomator",
@@ -190,5 +176,32 @@ AddRule(
 		nil,
 		nil,
 	),
+)
+````
+
+### CrystalDiskInfo
+This rule demonstrates the flexibility and layering capabilities.
+````go
+AddRule(
+	"crystaldisk-info",
+	UnderscoreToDot(HTMLVersionExtractor(
+		"https://osdn.net/projects/crystaldiskinfo/releases/",
+		"a.pref-download-btn.pref-download-btn-win32[href]",
+		"href",
+		Re("CrystalDiskInfo([0-9_]+).zip"),
+	)),
+	func(version string) (string, *string, error) {
+		vu := strings.Replace(version, ".", "_", -1)
+		dlp, err := HTMLVersionExtractor(
+			"https://osdn.net/projects/crystaldiskinfo/releases/",
+			"a.pref-download-btn.pref-download-btn-win32[href]",
+			"href",
+			Re("downloads/([0-9]+/CrystalDiskInfo"+vu+").zip"),
+		)()
+		if err != nil {
+			return "", nil, err
+		}
+		return "http://osdn.dl.osdn.jp/crystaldiskinfo/" + dlp + ".exe", nil, nil
+	},
 )
 ````
