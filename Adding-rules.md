@@ -163,3 +163,26 @@ AddRule(
 	),
 )
 ````
+
+### Cryptomator
+````go
+AddRule(
+	"cryptomator",
+	HTMLVersionExtractor(
+		"https://cryptomator.org/downloads",
+		"meta[itemprop='softwareVersion']",
+		"content",
+		nil,
+	),
+	HTMLDownloadExtractor(
+		"https://cryptomator.org/downloads",
+		true,
+		"#winDownload a[href$='.exe']:contains('32 Bit')",
+		"#winDownload a[href$='.exe']:contains('64 Bit')",
+		"href",
+		"href",
+		nil,
+		nil,
+	),
+)
+````
