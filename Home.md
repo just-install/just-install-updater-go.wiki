@@ -1,1 +1,2 @@
-Coming soon
+* [[Adding rules]]
+* [[Updating the registry]]
