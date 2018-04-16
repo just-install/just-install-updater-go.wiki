@@ -62,17 +62,18 @@ RegexpDownloadExtractor returns a DownloadExtractorFunc for a regular expression
 ### HTML
 Docs will come soon. Usually the regexp extractor is more useful and resilient to changes.
 
+### Template
+TemplateDownloadExtractor to substitute the version into the URL. Use this only if the other options don't work, as it is more fragile. It accepts 2 arguments. The first is the template for x86, and the second (which can be blank for no 64-bit support) is the template for x64.
+
+The following substitutions are made:
+- {{.Version}} with the version
+- {{.VersionU}} with the version with dots replaced with underscores
+- {{.VersionN}} with the version with the dots removed
+
+Use a custom function if this does not meet your needs.
+
 ### Custom
 The function needs to have the following signature: `func(version string) (x86DownloadLink string, x86_64DownloadLink *string, err error)`. The x86_64DownloadLink can be nil is the app does not support 64-bit. Err should be returned if it is not possible to get a download link.
-
-Example (7-Zip):
-````go
-func(version string) (string, *string, error) {
-	x86dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + ".msi"
-	x64dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + "-x64.msi"
-	return x86dl, &x64dl, nil
-},
-````
 
 ## Wrapper Functions
 Wrapper functions wrap an extractor to modify it's output.
@@ -98,7 +99,7 @@ GetURL gets the contents of a URL as a byte array. See https://godoc.org/github.
 You can find more in [jiup/rules/rules.go](https://github.com/just-install/just-install-updater-go/blob/master/jiup/rules/rules.go).
 
 ### 7-Zip
-This rule demonstrates the regexp and custom extractors.
+This rule demonstrates the regexp and template extractors.
 ````go
 AddRule(
 	"7zip",
@@ -106,11 +107,10 @@ AddRule(
 		"https://7-zip.org/download.html",
 		Re("Download 7-Zip ([0-9][0-9].[0-9][0-9])"),
 	),
-	func(version string) (string, *string, error) {
-		x86dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + ".msi"
-		x64dl := "https://www.7-zip.org/a/7z" + strings.Replace(version, ".", "", -1) + "-x64.msi"
-		return x86dl, &x64dl, nil
-	},
+	TemplateDownloadExtractor(
+		"https://www.7-zip.org/a/7z{{.VersionN}}.msi",
+		"https://www.7-zip.org/a/7z{{.VersionN}}-x64.msi",
+	),
 )
 ````
 
