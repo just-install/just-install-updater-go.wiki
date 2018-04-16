@@ -1,4 +1,4 @@
 * [[Adding rules]]
 * [[Updating the registry]]
 
-Progress: 54/136 rules ported.
+Progress: 60/136 rules ported.
