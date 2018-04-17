@@ -2,4 +2,4 @@
 * [[Updating the registry]]
 * [[Tips and Tricks]]
 
-Progress: 112/134 rules ported (84%).
+Progress: 121/134 rules ported (90%).
