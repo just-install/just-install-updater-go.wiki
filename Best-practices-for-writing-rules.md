@@ -9,3 +9,17 @@ Here are some examples of dos and donts for CSS selectors.
 
 #### Don't use regexps for download links unless you absolutely have to
 Using regexps for download links can break easily. Better options are to use the HTML extractors or to use a Template extractor.
+
+#### Don't be too specific with your selectors
+You only need to be specific enough for the selector to return the correct link now and in the reasonable future.
+
+- **Do:** `a[href*='myprogram-'][href$='.exe']`: This will check the program name and the extension of the installer, but it won't break if extra info is added in between.
+- **Do:** `a[href*='myprogram-'][href$='.exe']:contains('Download installer')`: If there are more than one matches for the selector, but you only want one, you can add the :contains selector
+- **Don't:** `a[href*='myprogram'][href$='.exe']`: What if a download link for myprogramaddon is added on the same page?
+- **Don't:** `a[href$='.exe']`: What if another executable is added to the page?
+- **Don't:** `a[href*='myprogram-'][href$='.exe']:contains('Click here to download myprogram.')`: What if the text of the link changes?
+
+#### Watch out when using suffix checks in selectors for multiple architectures
+An example explains this one best.
+
+If you have two selectors (`a[href*='myprogram-'][href$='.exe']` and `a[href*='myprogram-'][href$='.64bit.exe']`), remember that the order of links could change and you may accidentally return the 64bit version for the 32bit link. In this case, change the first selector to `a[href*='myprogram-'][href$='.exe']:not([href$='.64bit.exe'])`.
