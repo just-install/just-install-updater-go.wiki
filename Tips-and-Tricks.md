@@ -1,0 +1,2 @@
+### Marking a package as known broken to prevent CI from failing
+Add it to the KnownBroken array in [jiup/rules/reachability-test/main.go](https://github.com/just-install/just-install-updater-go/blob/master/jiup/rules/reachability-test/main.go).
